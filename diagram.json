@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "author": "IoT Wokwi Project",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": -210,
+      "left": -40,
+      "attrs": {
+        "pins": "i2c"
+      }
+    },
+    {
+      "type": "wokwi-membrane-keypad",
+      "id": "keypad1",
+      "top": -30,
+      "left": -370,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servo1",
+      "top": -130,
+      "left": 270,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pir-motion-sensor",
+      "id": "pir1",
+      "top": 40,
+      "left": 280,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": 180,
+      "left": 280,
+      "attrs": {
+        "mode": "smooth",
+        "volume": "0.8"
+      }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "lcd1:GND", "esp:GND.2", "black", [ "h-20", "v190" ] ],
+    [ "lcd1:VCC", "esp:5V", "red", [ "h-30", "v350" ] ],
+    [ "lcd1:SDA", "esp:21", "green", [ "h-10", "v240" ] ],
+    [ "lcd1:SCL", "esp:22", "blue", [ "h-15", "v220" ] ],
+    [ "servo1:V+", "esp:5V", "red", [ "h-40", "v280" ] ],
+    [ "servo1:GND", "esp:GND.2", "black", [ "h-30", "v130" ] ],
+    [ "servo1:PWM", "esp:18", "orange", [ "h-20", "v180" ] ],
+    [ "pir1:VCC", "esp:5V", "red", [ "v40", "h-190" ] ],
+    [ "pir1:GND", "esp:GND.2", "black", [ "v20", "h-160" ] ],
+    [ "pir1:OUT", "esp:19", "purple", [ "v10", "h-150" ] ],
+    [ "bz1:1", "esp:GND.2", "black", [ "v20", "h-180" ] ],
+    [ "bz1:2", "esp:23", "yellow", [ "v10", "h-170" ] ],
+    [ "keypad1:R1", "esp:13", "brown", [ "v40", "h200" ] ],
+    [ "keypad1:R2", "esp:14", "red", [ "v50", "h210" ] ],
+    [ "keypad1:R3", "esp:27", "orange", [ "v60", "h220" ] ],
+    [ "keypad1:R4", "esp:26", "yellow", [ "v70", "h230" ] ],
+    [ "keypad1:C1", "esp:25", "green", [ "v80", "h240" ] ],
+    [ "keypad1:C2", "esp:33", "blue", [ "v90", "h250" ] ],
+    [ "keypad1:C3", "esp:32", "violet", [ "v100", "h260" ] ],
+    [ "keypad1:C4", "esp:4", "gray", [ "v110", "h320" ] ]
+  ],
+  "dependencies": {}
+}

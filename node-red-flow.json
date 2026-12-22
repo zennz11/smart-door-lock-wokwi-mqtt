@@ -1,0 +1,562 @@
+[
+  {
+    "id": "p1_door_flow",
+    "type": "tab",
+    "label": "01 - Smart Door Lock",
+    "disabled": false,
+    "info": "Smart Door Lock Wokwi + MQTT HiveMQ + Node-RED Dashboard"
+  },
+  {
+    "id": "p1_door_broker",
+    "type": "mqtt-broker",
+    "name": "HiveMQ Public (Door Lock)",
+    "broker": "broker.hivemq.com",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "p1_door_uitab",
+    "type": "ui_tab",
+    "name": "Smart Door Lock",
+    "icon": "fa-lock",
+    "order": 1,
+    "disabled": false,
+    "hidden": false
+  },
+  {
+    "id": "p1_door_grp_ctrl",
+    "type": "ui_group",
+    "name": "Kontrol Pintu & Mode Keamanan",
+    "tab": "p1_door_uitab",
+    "order": 1,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "p1_door_grp_pin",
+    "type": "ui_group",
+    "name": "Validasi & Ganti PIN",
+    "tab": "p1_door_uitab",
+    "order": 2,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "p1_door_grp_log",
+    "type": "ui_group",
+    "name": "Status & Log Akses",
+    "tab": "p1_door_uitab",
+    "order": 3,
+    "disp": true,
+    "width": "12",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "p1_door_mqtt_status",
+    "type": "mqtt in",
+    "z": "p1_door_flow",
+    "name": "Sub: pintu/status",
+    "topic": "smartdoor/zennz11/pintu/status",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "p1_door_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 100,
+    "wires": [
+      [
+        "p1_door_fn_status"
+      ]
+    ]
+  },
+  {
+    "id": "p1_door_fn_status",
+    "type": "function",
+    "z": "p1_door_flow",
+    "name": "Parse Status Pintu",
+    "func": "let data = msg.payload;\nif (typeof data === 'string') {\n    try { data = JSON.parse(data); } catch (e) { return [null, null, null]; }\n}\nconst lockStr = data.lock || 'UNKNOWN';\nconst armed = Boolean(data.armed);\nconst alarm = Boolean(data.alarm);\nconst motion = Boolean(data.motion);\n\nconst lockColor = lockStr === 'UNLOCKED' ? '#2e7d32' : '#c62828';\nconst armedColor = armed ? '#ef6c00' : '#1565c0';\nconst alarmColor = alarm ? '#d50000' : (motion ? '#f9a825' : '#2e7d32');\nconst alarmLabel = alarm ? 'ALARM AKTIF!' : (motion ? 'GERAKAN TERDETEKSI' : 'AMAN');\n\nconst badgeHtml = `\n<div style=\"display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;\">\n  <div style=\"flex:1;min-width:140px;padding:12px;border-radius:8px;background:${lockColor};color:#fff;text-align:center;\">\n    <div style=\"font-size:12px;opacity:0.85;\">STATUS PINTU</div>\n    <div style=\"font-size:20px;font-weight:bold;\">${lockStr}</div>\n  </div>\n  <div style=\"flex:1;min-width:140px;padding:12px;border-radius:8px;background:${armedColor};color:#fff;text-align:center;\">\n    <div style=\"font-size:12px;opacity:0.85;\">MODE KEAMANAN</div>\n    <div style=\"font-size:20px;font-weight:bold;\">${armed ? 'ARMED' : 'DISARMED'}</div>\n  </div>\n  <div style=\"flex:1;min-width:140px;padding:12px;border-radius:8px;background:${alarmColor};color:#fff;text-align:center;\">\n    <div style=\"font-size:12px;opacity:0.85;\">SENSOR PIR / ALARM</div>\n    <div style=\"font-size:20px;font-weight:bold;\">${alarmLabel}</div>\n  </div>\n</div>`;\n\nreturn [\n    { payload: badgeHtml },\n    { payload: armed ? 'ARMED' : 'DISARMED' },\n    { payload: data.event || '-' }\n];",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 380,
+    "y": 100,
+    "wires": [
+      [
+        "p1_door_ui_badge"
+      ],
+      [
+        "p1_door_ui_armed"
+      ],
+      [
+        "p1_door_ui_lastevent"
+      ]
+    ]
+  },
+  {
+    "id": "p1_door_ui_badge",
+    "type": "ui_template",
+    "z": "p1_door_flow",
+    "group": "p1_door_grp_log",
+    "name": "Badge Status Pintu",
+    "order": 1,
+    "width": "12",
+    "height": "2",
+    "format": "<div ng-bind-html=\"msg.payload\"></div>",
+    "storeOutMessages": true,
+    "fwdInMessages": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 650,
+    "y": 60,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "p1_door_ui_lastevent",
+    "type": "ui_text",
+    "z": "p1_door_flow",
+    "group": "p1_door_grp_log",
+    "order": 2,
+    "width": "12",
+    "height": "1",
+    "name": "Status Terakhir",
+    "label": "Status Terakhir",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#000000",
+    "x": 640,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "p1_door_mqtt_log",
+    "type": "mqtt in",
+    "z": "p1_door_flow",
+    "name": "Sub: pintu/log",
+    "topic": "smartdoor/zennz11/pintu/log",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "p1_door_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 200,
+    "wires": [
+      [
+        "p1_door_fn_log"
+      ]
+    ]
+  },
+  {
+    "id": "p1_door_fn_log",
+    "type": "function",
+    "z": "p1_door_flow",
+    "name": "Append Log Akses",
+    "func": "const logs = flow.get('doorLogs') || [];\nconst now = new Date();\nconst ts = now.toLocaleTimeString('id-ID', { hour12: false }) + ' ' + now.toLocaleDateString('id-ID');\nconst text = String(msg.payload || '');\nconst isAlert = /ALARM|SALAH|GAGAL/i.test(text);\nlogs.unshift({ ts, text, isAlert });\nif (logs.length > 15) logs.pop();\nflow.set('doorLogs', logs);\n\nlet html = '<div style=\"max-height:220px;overflow-y:auto;font-family:monospace;font-size:13px;\">';\nfor (const item of logs) {\n    const bg = item.isAlert ? 'rgba(213,0,0,0.12)' : 'rgba(46,125,50,0.08)';\n    const border = item.isAlert ? '#d50000' : '#2e7d32';\n    html += `<div style=\"padding:6px 8px;margin-bottom:4px;border-left:4px solid ${border};background:${bg};border-radius:4px;\"><b>[${item.ts}]</b> ${item.text}</div>`;\n}\nhtml += '</div>';\nreturn { payload: html };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 380,
+    "y": 200,
+    "wires": [
+      [
+        "p1_door_ui_log"
+      ]
+    ]
+  },
+  {
+    "id": "p1_door_ui_log",
+    "type": "ui_template",
+    "z": "p1_door_flow",
+    "group": "p1_door_grp_log",
+    "order": 3,
+    "width": "12",
+    "height": "5",
+    "format": "<div ng-bind-html=\"msg.payload\"><span style=\"opacity:0.6;\">Belum ada log akses...</span></div>",
+    "storeOutMessages": true,
+    "fwdInMessages": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 640,
+    "y": 200,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "p1_door_btn_unlock",
+    "type": "ui_button",
+    "z": "p1_door_flow",
+    "name": "Tombol Unlock",
+    "group": "p1_door_grp_ctrl",
+    "order": 1,
+    "width": "3",
+    "height": "1",
+    "passthru": false,
+    "label": "UNLOCK",
+    "tooltip": "Buka kunci pintu",
+    "color": "#ffffff",
+    "bgcolor": "#2e7d32",
+    "className": "",
+    "icon": "fa-unlock",
+    "payload": "UNLOCK",
+    "payloadType": "str",
+    "topic": "smartdoor/zennz11/pintu/cmd/lock",
+    "topicType": "str",
+    "x": 150,
+    "y": 300,
+    "wires": [
+      [
+        "p1_door_mqtt_lock"
+      ]
+    ]
+  },
+  {
+    "id": "p1_door_btn_lock",
+    "type": "ui_button",
+    "z": "p1_door_flow",
+    "name": "Tombol Lock",
+    "group": "p1_door_grp_ctrl",
+    "order": 2,
+    "width": "3",
+    "height": "1",
+    "passthru": false,
+    "label": "LOCK",
+    "tooltip": "Kunci pintu",
+    "color": "#ffffff",
+    "bgcolor": "#c62828",
+    "className": "",
+    "icon": "fa-lock",
+    "payload": "LOCK",
+    "payloadType": "str",
+    "topic": "smartdoor/zennz11/pintu/cmd/lock",
+    "topicType": "str",
+    "x": 140,
+    "y": 350,
+    "wires": [
+      [
+        "p1_door_mqtt_lock"
+      ]
+    ]
+  },
+  {
+    "id": "p1_door_mqtt_lock",
+    "type": "mqtt out",
+    "z": "p1_door_flow",
+    "name": "Pub: pintu/cmd/lock",
+    "topic": "smartdoor/zennz11/pintu/cmd/lock",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "p1_door_broker",
+    "x": 420,
+    "y": 325,
+    "wires": []
+  },
+  {
+    "id": "p1_door_ui_armed",
+    "type": "ui_switch",
+    "z": "p1_door_flow",
+    "name": "Switch Mode Armed",
+    "label": "Mode Armed (Sensor PIR)",
+    "tooltip": "Aktifkan alarm jika PIR mendeteksi gerakan",
+    "group": "p1_door_grp_ctrl",
+    "order": 3,
+    "width": "6",
+    "height": "1",
+    "passthru": false,
+    "decouple": "false",
+    "topic": "smartdoor/zennz11/pintu/cmd/armed",
+    "topicType": "str",
+    "style": "",
+    "onvalue": "ARMED",
+    "onvalueType": "str",
+    "onicon": "",
+    "oncolor": "",
+    "offvalue": "DISARMED",
+    "offvalueType": "str",
+    "officon": "",
+    "offcolor": "",
+    "animate": true,
+    "className": "",
+    "x": 160,
+    "y": 420,
+    "wires": [
+      [
+        "p1_door_mqtt_armed"
+      ]
+    ]
+  },
+  {
+    "id": "p1_door_mqtt_armed",
+    "type": "mqtt out",
+    "z": "p1_door_flow",
+    "name": "Pub: pintu/cmd/armed",
+    "topic": "smartdoor/zennz11/pintu/cmd/armed",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "p1_door_broker",
+    "x": 430,
+    "y": 420,
+    "wires": []
+  },
+  {
+    "id": "p1_door_btn_reset",
+    "type": "ui_button",
+    "z": "p1_door_flow",
+    "name": "Matikan Alarm",
+    "group": "p1_door_grp_ctrl",
+    "order": 4,
+    "width": "6",
+    "height": "1",
+    "passthru": false,
+    "label": "Matikan Alarm",
+    "tooltip": "Hentikan bunyi buzzer alarm",
+    "color": "#ffffff",
+    "bgcolor": "#ef6c00",
+    "className": "",
+    "icon": "fa-bell-slash",
+    "payload": "RESET",
+    "payloadType": "str",
+    "topic": "smartdoor/zennz11/pintu/cmd/alarm_reset",
+    "topicType": "str",
+    "x": 150,
+    "y": 490,
+    "wires": [
+      [
+        "p1_door_mqtt_reset"
+      ]
+    ]
+  },
+  {
+    "id": "p1_door_mqtt_reset",
+    "type": "mqtt out",
+    "z": "p1_door_flow",
+    "name": "Pub: pintu/cmd/alarm_reset",
+    "topic": "smartdoor/zennz11/pintu/cmd/alarm_reset",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "p1_door_broker",
+    "x": 450,
+    "y": 490,
+    "wires": []
+  },
+  {
+    "id": "p1_door_form_verify",
+    "type": "ui_form",
+    "z": "p1_door_flow",
+    "name": "Form Validasi PIN",
+    "label": "Validasi PIN (Buka Pintu)",
+    "group": "p1_door_grp_pin",
+    "order": 1,
+    "width": "6",
+    "height": "3",
+    "options": [
+      {
+        "label": "Masukkan PIN",
+        "value": "pin",
+        "type": "password",
+        "required": true,
+        "rows": null
+      }
+    ],
+    "formValue": {
+      "pin": ""
+    },
+    "payload": "",
+    "submit": "Validasi & Buka",
+    "cancel": "Batal",
+    "topic": "smartdoor/zennz11/pintu/cmd/verify",
+    "topicType": "str",
+    "splitLayout": "",
+    "className": "",
+    "x": 160,
+    "y": 570,
+    "wires": [
+      [
+        "p1_door_fn_verify"
+      ]
+    ]
+  },
+  {
+    "id": "p1_door_fn_verify",
+    "type": "function",
+    "z": "p1_door_flow",
+    "name": "Format Payload Verifikasi",
+    "func": "const pin = String(msg.payload && msg.payload.pin ? msg.payload.pin : '').trim();\nif (!pin) return null;\nreturn { payload: JSON.stringify({ pin }) };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 410,
+    "y": 570,
+    "wires": [
+      [
+        "p1_door_mqtt_verify"
+      ]
+    ]
+  },
+  {
+    "id": "p1_door_mqtt_verify",
+    "type": "mqtt out",
+    "z": "p1_door_flow",
+    "name": "Pub: pintu/cmd/verify",
+    "topic": "smartdoor/zennz11/pintu/cmd/verify",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "p1_door_broker",
+    "x": 670,
+    "y": 570,
+    "wires": []
+  },
+  {
+    "id": "p1_door_form_pin",
+    "type": "ui_form",
+    "z": "p1_door_flow",
+    "name": "Form Ganti PIN",
+    "label": "Ganti PIN Pintu",
+    "group": "p1_door_grp_pin",
+    "order": 2,
+    "width": "6",
+    "height": "4",
+    "options": [
+      {
+        "label": "PIN Lama",
+        "value": "oldPin",
+        "type": "password",
+        "required": true,
+        "rows": null
+      },
+      {
+        "label": "PIN Baru (4-8 digit)",
+        "value": "newPin",
+        "type": "password",
+        "required": true,
+        "rows": null
+      }
+    ],
+    "formValue": {
+      "oldPin": "",
+      "newPin": ""
+    },
+    "payload": "",
+    "submit": "Simpan PIN Baru",
+    "cancel": "Batal",
+    "topic": "smartdoor/zennz11/pintu/cmd/pin",
+    "topicType": "str",
+    "splitLayout": "",
+    "className": "",
+    "x": 150,
+    "y": 650,
+    "wires": [
+      [
+        "p1_door_fn_pin"
+      ]
+    ]
+  },
+  {
+    "id": "p1_door_fn_pin",
+    "type": "function",
+    "z": "p1_door_flow",
+    "name": "Format Payload Ganti PIN",
+    "func": "const oldPin = String(msg.payload && msg.payload.oldPin ? msg.payload.oldPin : '').trim();\nconst newPin = String(msg.payload && msg.payload.newPin ? msg.payload.newPin : '').trim();\nif (!oldPin || !newPin) return null;\nreturn { payload: JSON.stringify({ oldPin, newPin }) };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 410,
+    "y": 650,
+    "wires": [
+      [
+        "p1_door_mqtt_pin"
+      ]
+    ]
+  },
+  {
+    "id": "p1_door_mqtt_pin",
+    "type": "mqtt out",
+    "z": "p1_door_flow",
+    "name": "Pub: pintu/cmd/pin",
+    "topic": "smartdoor/zennz11/pintu/cmd/pin",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "p1_door_broker",
+    "x": 660,
+    "y": 650,
+    "wires": []
+  }
+]
